@@ -1,6 +1,6 @@
 // OUTPUT CONNECTOR — enriched risk records -> dashboard (HTTPS push) + optional driver webhook.
 // Offsets are committed only after the dashboard accepted the batch (at-least-once delivery).
-import { env, envNum, log, logProduced, LOG_EVENTS, kafka, ensureTopics, waitForTopics, startHealth, onShutdown, sleep } from './common.js';
+import { env, envNum, log, enforceRetention, logProduced, LOG_EVENTS, kafka, ensureTopics, waitForTopics, startHealth, onShutdown, sleep } from './common.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const TOPIC = env('TOPIC_ENRICHED', 'cw.risk.enriched');
@@ -38,6 +38,7 @@ async function withRetry(fn, heartbeat) {
 }
 
 await ensureTopics(k, [TOPIC]);
+enforceRetention(k, [TOPIC]);
 await waitForTopics(k, [TOPIC]);
 await consumer.connect();
 await consumer.subscribe({ topic: TOPIC, fromBeginning: false });
