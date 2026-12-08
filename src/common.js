@@ -72,14 +72,15 @@ export async function waitForTopics(k, topics, { pollMs = 5000, timeoutMs = 0 } 
 }
 
 /** Liveness/readiness probe for container platforms. */
-export function startHealth(getStatus = () => ({})) {
+export function startHealth(getStatus = () => ({}), onRequest = null) {
   const port = envNum('HEALTH_PORT', 8080);
   http
     .createServer((req, res) => {
+      if (onRequest && onRequest(req, res)) return; // custom routes (e.g. GET /api/state)
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, service: SERVICE, ...getStatus() }));
     })
-    .listen(port, () => log('info', 'health endpoint up', { port }));
+    .listen(port, () => log('info', 'health endpoint up', { port, customRoutes: !!onRequest }));
 }
 
 export function onShutdown(fn) {
